@@ -1,0 +1,546 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<title>Marquee — favorite films &amp; shows</title>
+<style>
+  :root {
+    --bg: #12141c;
+    --surface: #1b1e29;
+    --surface-raised: #232635;
+    --stub: #1e2130;
+    --amber: #f2a93b;
+    --amber-dark: #7a5116;
+    --rose: #c65d7b;
+    --text: #edeef3;
+    --text-secondary: #98a0b3;
+    --text-muted: #656d80;
+    --border: #2c3040;
+  }
+  * { box-sizing: border-box; }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif;
+    padding: 40px 24px 80px;
+  }
+  .wrap { max-width: 880px; margin: 0 auto; }
+
+  .marquee {
+    text-align: center;
+    padding: 28px 16px 34px;
+    border-bottom: 2px dashed var(--border);
+    margin-bottom: 36px;
+  }
+  .marquee h1 {
+    font-family: Georgia, "Times New Roman", serif;
+    font-weight: 700;
+    font-style: italic;
+    letter-spacing: 0.04em;
+    font-size: 40px;
+    margin: 0;
+    color: var(--amber);
+    text-shadow: 0 0 18px rgba(242,169,59,0.35);
+  }
+  .marquee p {
+    margin: 8px 0 0;
+    color: var(--text-secondary);
+    font-size: 14px;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+  }
+
+  .panel {
+    background: var(--surface);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 22px 24px;
+    margin-bottom: 28px;
+  }
+  .panel h2 {
+    margin: 0 0 4px;
+    font-size: 13px;
+    text-transform: uppercase;
+    letter-spacing: 0.08em;
+    color: var(--text-muted);
+    font-weight: 600;
+  }
+
+  .key-row { display: flex; gap: 10px; align-items: center; margin-bottom: 14px; }
+  .key-row label.inline { width: 140px; flex-shrink: 0; font-size: 12px; color: var(--text-secondary); margin: 0; }
+  .key-row input { flex: 1; }
+  .key-status { font-size: 12px; color: var(--text-secondary); margin-top: 6px; }
+  .key-status a { color: var(--amber); text-decoration: none; }
+
+  label { display: block; font-size: 12px; color: var(--text-secondary); margin: 14px 0 6px; }
+  input[type="text"], input[type="number"], select, textarea {
+    width: 100%;
+    background: var(--surface-raised);
+    border: 1px solid var(--border);
+    color: var(--text);
+    border-radius: 6px;
+    padding: 10px 12px;
+    font-size: 14px;
+    font-family: inherit;
+  }
+  input:focus, select:focus, textarea:focus {
+    outline: none;
+    border-color: var(--amber);
+  }
+  textarea { resize: vertical; min-height: 60px; }
+
+  .row { display: flex; gap: 14px; flex-wrap: wrap; }
+  .row > div { flex: 1; min-width: 140px; }
+
+  button {
+    background: var(--amber);
+    color: #241a05;
+    border: none;
+    border-radius: 6px;
+    padding: 11px 20px;
+    font-size: 14px;
+    font-weight: 700;
+    cursor: pointer;
+    margin-top: 16px;
+  }
+  button:hover { background: #ffbf55; }
+  button:disabled { background: var(--border); color: var(--text-muted); cursor: default; }
+  button.secondary { margin-top: 0; }
+  button.ghost {
+    background: transparent;
+    border: 1px solid var(--border);
+    color: var(--text-secondary);
+    font-weight: 500;
+  }
+  button.ghost:hover { border-color: var(--rose); color: var(--rose); }
+
+  .candidates { margin-top: 14px; display: flex; flex-direction: column; gap: 8px; }
+  .candidate {
+    display: flex;
+    gap: 12px;
+    align-items: center;
+    background: var(--surface-raised);
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 12px;
+    cursor: pointer;
+  }
+  .candidate:hover { border-color: var(--amber); }
+  .candidate img { width: 34px; height: 50px; object-fit: cover; border-radius: 3px; background: #000; }
+  .candidate .meta { font-size: 13px; }
+  .candidate .meta .t { font-weight: 600; }
+  .candidate .meta .y { color: var(--text-muted); }
+
+  .preview {
+    margin-top: 18px;
+    display: flex;
+    gap: 16px;
+    background: var(--surface-raised);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 14px;
+  }
+  .preview img { width: 80px; height: 120px; object-fit: cover; border-radius: 4px; background: #000; flex-shrink: 0; }
+  .preview .info h3 { margin: 0 0 4px; font-size: 16px; }
+  .preview .info .sub { font-size: 12px; color: var(--text-muted); margin-bottom: 8px; }
+  .preview .info p { font-size: 13px; color: var(--text-secondary); margin: 0; line-height: 1.5; }
+
+  .msg { font-size: 13px; margin-top: 10px; }
+  .msg.error { color: var(--rose); }
+  .msg.ok { color: #8fce9c; }
+
+  .grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 20px;
+  }
+
+  .stub {
+    position: relative;
+    background: var(--stub);
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    overflow: hidden;
+    display: flex;
+    flex-direction: column;
+  }
+  .stub .poster-wrap { position: relative; }
+  .stub img.poster { width: 100%; height: 220px; object-fit: cover; display: block; background: #000; }
+  .stub .rating-badge {
+    position: absolute;
+    top: 8px;
+    right: 8px;
+    background: rgba(18,20,28,0.85);
+    color: var(--amber);
+    font-size: 12px;
+    font-weight: 700;
+    padding: 3px 8px;
+    border-radius: 4px;
+    border: 1px solid var(--amber-dark);
+  }
+  .stub .perf {
+    height: 0;
+    border-top: 2px dashed var(--border);
+    position: relative;
+    margin: 0 0;
+  }
+  .stub .perf::before, .stub .perf::after {
+    content: "";
+    position: absolute;
+    top: -8px;
+    width: 16px;
+    height: 16px;
+    background: var(--bg);
+    border-radius: 50%;
+  }
+  .stub .perf::before { left: -8px; }
+  .stub .perf::after { right: -8px; }
+  .stub .body { padding: 14px; flex: 1; display: flex; flex-direction: column; }
+  .stub .body h3 {
+    font-family: Georgia, serif;
+    font-style: italic;
+    margin: 0 0 2px;
+    font-size: 16px;
+    color: var(--text);
+  }
+  .stub .body .year-type { font-size: 12px; color: var(--text-muted); margin-bottom: 10px; }
+  .stub .body .notes { font-size: 13px; color: var(--text-secondary); line-height: 1.5; margin: 0 0 10px; flex: 1; }
+  .stub .footer {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 11px;
+    color: var(--text-muted);
+    letter-spacing: 0.04em;
+  }
+  .stub .footer a { color: var(--amber); text-decoration: none; font-weight: 600; }
+  .stub .footer .del { cursor: pointer; color: var(--text-muted); }
+  .stub .footer .del:hover { color: var(--rose); }
+
+  .empty {
+    text-align: center;
+    padding: 50px 20px;
+    color: var(--text-muted);
+    border: 1px dashed var(--border);
+    border-radius: 10px;
+  }
+  .empty .ti-big { font-size: 15px; color: var(--text-secondary); margin-bottom: 4px; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <div class="marquee">
+    <h1>★ Now Showing: My Watchlist ★</h1>
+    <p>Search a title, confirm the match, keep the ticket</p>
+  </div>
+
+  <div class="panel" id="settingsPanel">
+    <h2>Settings</h2>
+    <div class="key-row">
+      <label class="inline" for="apiKeyInput">OMDb API key</label>
+      <input type="text" id="apiKeyInput" placeholder="Paste your free OMDb API key">
+    </div>
+    <div class="key-row">
+      <label class="inline" for="scriptUrlInput">Sheet backend URL</label>
+      <input type="text" id="scriptUrlInput" placeholder="Your Apps Script /exec URL">
+    </div>
+    <button id="saveSettingsBtn" class="secondary">Save settings</button>
+    <div class="key-status">
+      OMDb key: get one free at <a href="https://www.omdbapi.com/apikey.aspx" target="_blank">omdbapi.com/apikey.aspx</a>.
+      Backend URL: the Apps Script web app URL from apps-script-backend.gs (ends in <code>/exec</code>).
+      Both are saved in this browser only — anyone using the site on another device needs to enter the backend URL too, but they'll all see the same shared list.
+    </div>
+  </div>
+
+  <div class="panel">
+    <h2>Add a title</h2>
+    <div class="row">
+      <div>
+        <label for="titleInput">Film or show title</label>
+        <input type="text" id="titleInput" placeholder="e.g. The Fugitive">
+      </div>
+      <div style="max-width: 140px;">
+        <label for="typeSelect">Type</label>
+        <select id="typeSelect">
+          <option value="">Any</option>
+          <option value="movie">Movie</option>
+          <option value="series">Series</option>
+          <option value="episode">Episode</option>
+        </select>
+      </div>
+      <div style="max-width: 110px;">
+        <label for="yearInput">Year</label>
+        <input type="text" id="yearInput" placeholder="optional">
+      </div>
+    </div>
+    <button id="searchBtn">Look up on IMDb</button>
+    <div id="searchMsg" class="msg"></div>
+    <div id="candidates" class="candidates"></div>
+    <div id="preview"></div>
+  </div>
+
+  <div class="panel" id="favoritesPanel">
+    <h2>My tickets</h2>
+    <div id="favMsg" class="msg"></div>
+    <div id="favGrid" class="grid"></div>
+  </div>
+
+</div>
+
+<script>
+let apiKey = "";
+let scriptUrl = "";
+let selectedMatch = null;
+
+function loadSettings() {
+  apiKey = localStorage.getItem("mm_omdb_key") || "";
+  scriptUrl = localStorage.getItem("mm_script_url") || "";
+  document.getElementById("apiKeyInput").value = apiKey;
+  document.getElementById("scriptUrlInput").value = scriptUrl;
+}
+
+function saveSettings() {
+  apiKey = document.getElementById("apiKeyInput").value.trim();
+  scriptUrl = document.getElementById("scriptUrlInput").value.trim();
+  localStorage.setItem("mm_omdb_key", apiKey);
+  localStorage.setItem("mm_script_url", scriptUrl);
+  showMsg("searchMsg", "Settings saved.", "ok");
+  loadFavorites();
+}
+
+function showMsg(id, text, cls) {
+  const el = document.getElementById(id);
+  el.textContent = text;
+  el.className = "msg " + (cls || "");
+}
+
+function escapeHtml(str) {
+  const d = document.createElement("div");
+  d.textContent = str == null ? "" : String(str);
+  return d.innerHTML;
+}
+
+async function doSearch() {
+  const title = document.getElementById("titleInput").value.trim();
+  const type = document.getElementById("typeSelect").value;
+  const year = document.getElementById("yearInput").value.trim();
+  document.getElementById("candidates").innerHTML = "";
+  document.getElementById("preview").innerHTML = "";
+  selectedMatch = null;
+
+  if (!apiKey) { showMsg("searchMsg", "Add your OMDb API key in Settings first.", "error"); return; }
+  if (!title) { showMsg("searchMsg", "Type a title to search for.", "error"); return; }
+
+  showMsg("searchMsg", "Searching…", "");
+
+  try {
+    let url = "https://www.omdbapi.com/?apikey=" + encodeURIComponent(apiKey)
+      + "&t=" + encodeURIComponent(title);
+    if (type) url += "&type=" + type;
+    if (year) url += "&y=" + encodeURIComponent(year);
+
+    let res = await fetch(url);
+    let data = await res.json();
+
+    if (data.Response === "True") {
+      selectedMatch = data;
+      showMsg("searchMsg", "Found a match.", "ok");
+      renderPreview(data);
+      return;
+    }
+
+    let searchUrl = "https://www.omdbapi.com/?apikey=" + encodeURIComponent(apiKey)
+      + "&s=" + encodeURIComponent(title);
+    if (type) searchUrl += "&type=" + type;
+    if (year) searchUrl += "&y=" + encodeURIComponent(year);
+
+    res = await fetch(searchUrl);
+    data = await res.json();
+
+    if (data.Response === "True" && data.Search && data.Search.length) {
+      showMsg("searchMsg", "Multiple matches — pick one.", "");
+      renderCandidates(data.Search);
+    } else {
+      showMsg("searchMsg", data.Error || "No match found. Check the spelling or add a year.", "error");
+    }
+  } catch (e) {
+    showMsg("searchMsg", "Lookup failed. Check your API key and connection.", "error");
+  }
+}
+
+function renderCandidates(list) {
+  const wrap = document.getElementById("candidates");
+  wrap.innerHTML = "";
+  list.slice(0, 8).forEach(item => {
+    const div = document.createElement("div");
+    div.className = "candidate";
+    const poster = (item.Poster && item.Poster !== "N/A") ? item.Poster : "";
+    div.innerHTML = `
+      ${poster ? `<img src="${poster}">` : `<div style="width:34px;height:50px;background:var(--border);border-radius:3px;"></div>`}
+      <div class="meta"><span class="t">${escapeHtml(item.Title)}</span> <span class="y">(${escapeHtml(item.Year)}, ${escapeHtml(item.Type)})</span></div>
+    `;
+    div.onclick = () => selectCandidate(item.imdbID);
+    wrap.appendChild(div);
+  });
+}
+
+async function selectCandidate(imdbID) {
+  showMsg("searchMsg", "Loading details…", "");
+  document.getElementById("candidates").innerHTML = "";
+  try {
+    const res = await fetch("https://www.omdbapi.com/?apikey=" + encodeURIComponent(apiKey) + "&i=" + imdbID);
+    const data = await res.json();
+    if (data.Response === "True") {
+      selectedMatch = data;
+      showMsg("searchMsg", "Match selected.", "ok");
+      renderPreview(data);
+    } else {
+      showMsg("searchMsg", data.Error || "Couldn't load details.", "error");
+    }
+  } catch (e) {
+    showMsg("searchMsg", "Lookup failed. Try again.", "error");
+  }
+}
+
+function renderPreview(data) {
+  const poster = (data.Poster && data.Poster !== "N/A") ? data.Poster : "";
+  const wrap = document.getElementById("preview");
+  wrap.innerHTML = `
+    <div class="preview">
+      ${poster ? `<img src="${poster}">` : `<div style="width:80px;height:120px;background:var(--border);border-radius:4px;"></div>`}
+      <div class="info" style="flex:1;">
+        <h3>${escapeHtml(data.Title)}</h3>
+        <div class="sub">${escapeHtml(data.Year)} · ${escapeHtml(data.Type || "")} · IMDb ${escapeHtml(data.imdbRating || "—")} · ${escapeHtml(data.imdbID)}</div>
+        <p>${escapeHtml(data.Plot && data.Plot !== "N/A" ? data.Plot : "No summary available.")}</p>
+        <label for="myRating">Your rating (0-10, optional)</label>
+        <input type="text" id="myRating" placeholder="e.g. 9" style="max-width:120px;">
+        <label for="myNotes">Your notes (optional)</label>
+        <textarea id="myNotes" placeholder="Why you loved it, who recommended it, etc."></textarea>
+        <button id="addBtn">Add to my tickets</button>
+      </div>
+    </div>
+  `;
+  document.getElementById("addBtn").onclick = addFavorite;
+}
+
+async function addFavorite() {
+  if (!selectedMatch) return;
+  if (!scriptUrl) { showMsg("searchMsg", "Add your Sheet backend URL in Settings first.", "error"); return; }
+
+  const myRating = document.getElementById("myRating").value.trim();
+  const myNotes = document.getElementById("myNotes").value.trim();
+  const entry = {
+    id: selectedMatch.imdbID + ":" + Date.now(),
+    title: selectedMatch.Title,
+    year: selectedMatch.Year,
+    type: selectedMatch.Type,
+    poster: (selectedMatch.Poster && selectedMatch.Poster !== "N/A") ? selectedMatch.Poster : "",
+    imdbID: selectedMatch.imdbID,
+    imdbRating: selectedMatch.imdbRating,
+    myRating: myRating,
+    myNotes: myNotes,
+    addedAt: Date.now()
+  };
+
+  showMsg("searchMsg", "Saving…", "");
+  try {
+    const res = await fetch(scriptUrl, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ action: "add", entry: entry })
+    });
+    const result = await res.json();
+    if (!result.ok) throw new Error(result.error || "Unknown error");
+
+    document.getElementById("titleInput").value = "";
+    document.getElementById("yearInput").value = "";
+    document.getElementById("preview").innerHTML = "";
+    document.getElementById("candidates").innerHTML = "";
+    showMsg("searchMsg", "Added to your tickets.", "ok");
+    selectedMatch = null;
+    loadFavorites();
+  } catch (e) {
+    showMsg("searchMsg", "Couldn't save this entry. Check the backend URL in Settings.", "error");
+  }
+}
+
+async function removeFavorite(id) {
+  if (!scriptUrl) return;
+  try {
+    const res = await fetch(scriptUrl, {
+      method: "POST",
+      headers: { "Content-Type": "text/plain;charset=utf-8" },
+      body: JSON.stringify({ action: "remove", id: id })
+    });
+    const result = await res.json();
+    if (result.ok) loadFavorites();
+  } catch (e) {
+    showMsg("favMsg", "Couldn't remove that entry. Try again.", "error");
+  }
+}
+
+function renderFavorites(list) {
+  const grid = document.getElementById("favGrid");
+  if (!list.length) {
+    grid.innerHTML = `<div class="empty" style="grid-column:1/-1;"><div class="ti-big">No tickets yet</div>Search a title above to start your watchlist.</div>`;
+    return;
+  }
+  grid.innerHTML = "";
+  list.forEach(entry => {
+    const stub = document.createElement("div");
+    stub.className = "stub";
+    stub.innerHTML = `
+      <div class="poster-wrap">
+        ${entry.poster ? `<img class="poster" src="${entry.poster}">` : `<div class="poster" style="display:flex;align-items:center;justify-content:center;color:var(--text-muted);font-size:12px;">No poster</div>`}
+        ${entry.myRating ? `<div class="rating-badge">${escapeHtml(entry.myRating)}/10</div>` : ""}
+      </div>
+      <div class="perf"></div>
+      <div class="body">
+        <h3>${escapeHtml(entry.title)}</h3>
+        <div class="year-type">${escapeHtml(entry.year)} · ${escapeHtml(entry.type || "")}</div>
+        ${entry.myNotes ? `<p class="notes">${escapeHtml(entry.myNotes)}</p>` : ""}
+        <div class="footer">
+          <a href="https://www.imdb.com/title/${escapeHtml(entry.imdbID)}/" target="_blank">${escapeHtml(entry.imdbID)}</a>
+          <span class="del" data-id="${escapeHtml(entry.id)}">Remove</span>
+        </div>
+      </div>
+    `;
+    stub.querySelector(".del").onclick = () => removeFavorite(entry.id);
+    grid.appendChild(stub);
+  });
+}
+
+async function loadFavorites() {
+  if (!scriptUrl) {
+    showMsg("favMsg", "Add your Sheet backend URL in Settings to load and share your list.", "error");
+    renderFavorites([]);
+    return;
+  }
+  showMsg("favMsg", "Loading…", "");
+  try {
+    const res = await fetch(scriptUrl);
+    const data = await res.json();
+    if (data.ok) {
+      showMsg("favMsg", "", "");
+      renderFavorites(data.favorites || []);
+    } else {
+      showMsg("favMsg", "Couldn't load the list from the sheet.", "error");
+      renderFavorites([]);
+    }
+  } catch (e) {
+    showMsg("favMsg", "Couldn't reach the backend. Check the URL in Settings.", "error");
+    renderFavorites([]);
+  }
+}
+
+document.getElementById("saveSettingsBtn").onclick = saveSettings;
+document.getElementById("searchBtn").onclick = doSearch;
+document.getElementById("titleInput").addEventListener("keydown", e => { if (e.key === "Enter") doSearch(); });
+
+loadSettings();
+loadFavorites();
+</script>
+</body>
+</html>
